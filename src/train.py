@@ -17,6 +17,7 @@ import albumentations as albu
 import segmentation_models_pytorch as smp
 import torch
 import pretrained_microscopy_models as pmm
+import pandas as pd
 
 
 # Activation du repli CPU automatique si une opération PyTorch n'est pas encore supportée sur MPS
@@ -257,7 +258,18 @@ def train_pipeline(
         save_name="model_final_best.pth.tar",
     )
 
-    print(f"\nEntraînement terminé ! Meilleur IoU de validation : {final_state['max_score']:.4f}")
+    best_iou = max(final_state["valid_iou"])
+    print(f"\nEntraînement terminé ! Meilleur IoU de validation : {best_iou:.4f}")
+    # Sauvegarde des courbes d'apprentissage en CSV
+    history_df = pd.DataFrame({
+        "epoch": range(1, len(final_state["train_loss"]) + 1),
+        "train_loss": final_state["train_loss"],
+        "valid_loss": final_state["valid_loss"],
+        "train_iou": final_state["train_iou"],
+        "valid_iou": final_state["valid_iou"],
+    })
+    history_df.to_csv(os.path.join(save_dir, "training_history.csv"), index=False)
+
     return final_state
 
 
